@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { BACKEND_MISSING_MESSAGE, isBackendConfigured } from "@/lib/env";
 import { str, type ActionState } from "@/lib/action-state";
 
 const schema = z.object({
@@ -13,6 +14,7 @@ const schema = z.object({
 
 export async function signupPilot(_: ActionState, form: FormData): Promise<ActionState> {
   if (str(form, "website")) return { ok: true, message: "Danke!" }; // Honeypot
+  if (!isBackendConfigured()) return { error: BACKEND_MISSING_MESSAGE };
   if (form.get("consent") !== "on") return { error: "Bitte der Verarbeitung deiner Angaben zustimmen." };
   const parsed = schema.safeParse({ name: str(form, "name"), email: str(form, "email"), company_name: str(form, "company_name"), message: str(form, "message") });
   if (!parsed.success) return { error: parsed.error.issues[0].message };

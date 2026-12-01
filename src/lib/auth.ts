@@ -2,9 +2,11 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { isBackendConfigured } from "@/lib/env";
 
 /** Angemeldeter Nutzer oder Weiterleitung zur Anmeldung. */
 export const requireUser = cache(async () => {
+  if (!isBackendConfigured()) redirect("/login");
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/login");

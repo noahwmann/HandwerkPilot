@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Alert } from "@/components/ui/misc";
+import { BACKEND_MISSING_MESSAGE, isBackendConfigured } from "@/lib/env";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
@@ -7,6 +9,11 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         <Link href="/" className="mb-6 block text-center text-lg font-semibold">
           AngebotsPilot
         </Link>
+        {!isBackendConfigured() && (
+          <Alert variant="warning" className="mb-4">
+            {BACKEND_MISSING_MESSAGE}
+          </Alert>
+        )}
         {children}
       </div>
     </main>

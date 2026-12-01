@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { publicEnv } from "@/lib/env";
+import { BACKEND_MISSING_MESSAGE, isBackendConfigured, publicEnv } from "@/lib/env";
 import { str, type ActionState } from "@/lib/action-state";
 
 const credentials = z.object({
@@ -16,6 +16,7 @@ function safeNext(next: string): string {
 }
 
 export async function signIn(_: ActionState, form: FormData): Promise<ActionState> {
+  if (!isBackendConfigured()) return { error: BACKEND_MISSING_MESSAGE };
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email: str(form, "email"), password: str(form, "password") });
   if (error) {
@@ -26,6 +27,7 @@ export async function signIn(_: ActionState, form: FormData): Promise<ActionStat
 }
 
 export async function signUp(_: ActionState, form: FormData): Promise<ActionState> {
+  if (!isBackendConfigured()) return { error: BACKEND_MISSING_MESSAGE };
   const parsed = credentials.safeParse({ email: str(form, "email"), password: str(form, "password") });
   if (!parsed.success) {
     return { fieldErrors: Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])) };
@@ -41,6 +43,7 @@ export async function signUp(_: ActionState, form: FormData): Promise<ActionStat
 }
 
 export async function requestPasswordReset(_: ActionState, form: FormData): Promise<ActionState> {
+  if (!isBackendConfigured()) return { error: BACKEND_MISSING_MESSAGE };
   const email = str(form, "email");
   if (!z.email().safeParse(email).success) return { fieldErrors: { email: "Bitte eine gültige E-Mail-Adresse eingeben" } };
   const supabase = await createClient();
@@ -52,6 +55,7 @@ export async function requestPasswordReset(_: ActionState, form: FormData): Prom
 }
 
 export async function updatePassword(_: ActionState, form: FormData): Promise<ActionState> {
+  if (!isBackendConfigured()) return { error: BACKEND_MISSING_MESSAGE };
   const password = str(form, "password");
   if (password.length < 10) return { fieldErrors: { password: "Mindestens 10 Zeichen" } };
   if (password !== str(form, "password2")) return { fieldErrors: { password2: "Passwörter stimmen nicht überein" } };

@@ -1,6 +1,7 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { isBackendConfigured } from "@/lib/env";
 
 /** Bestätigungs- und Reset-Links aus E-Mails (token_hash oder PKCE-Code). */
 export async function GET(request: NextRequest) {
@@ -11,6 +12,7 @@ export async function GET(request: NextRequest) {
   const nextParam = searchParams.get("next") ?? "/app";
   const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/app";
 
+  if (!isBackendConfigured()) return NextResponse.redirect(new URL("/login", request.url));
   const supabase = await createClient();
   let ok = false;
   if (tokenHash && type) {

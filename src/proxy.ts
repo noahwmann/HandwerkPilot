@@ -8,6 +8,17 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
+  const isApp = request.nextUrl.pathname.startsWith("/app");
+
+  // Ohne konfiguriertes Backend: öffentliche Seiten normal ausliefern,
+  // geschützten Bereich auf die Anmeldung mit Hinweis umleiten.
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
+    if (!isApp) return response;
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -26,10 +37,16 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  const { data } = await supabase.auth.getClaims();
-  const user = data?.claims;
+  let user: unknown = null;
+  try {
+    const { data } = await supabase.auth.getClaims();
+    user = data?.claims ?? null;
+  } catch {
+    // Backend nicht erreichbar: wie „nicht angemeldet“ behandeln, Seite nicht abstürzen lassen
+    user = null;
+  }
 
-  if (!user && request.nextUrl.pathname.startsWith("/app")) {
+  if (!user && isApp) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", request.nextUrl.pathname);
